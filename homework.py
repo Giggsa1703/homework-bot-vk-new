@@ -23,7 +23,7 @@ HEADERS = {'Authorization': f'OAuth {PRACTICUM_TOKEN}'}
 HOMEWORK_VERDICTS = {
     'approved': 'Работа проверена: ревьюеру всё понравилось. Ура!',
     'reviewing': 'Работа взята на проверку ревьюером.',
-    'rejected': 'Работа проверена: в ревьюера есть замечания.'
+    'rejected': 'Работа проверена: у ревьюера есть замечания.'
 }
 
 
@@ -33,15 +33,7 @@ def check_tokens():
     Возвращает True, если все три переменные доступны,
     иначе — False.
     """
-    for env_name in ('PRACTICUM_TOKEN', 'VK_TOKEN', 'VK_USER_ID'):
-        if not os.getenv(env_name):
-            logging.critical(
-                'Отсутствует переменная окружения: %s. '
-                'Программа принудительно остановлена.',
-                env_name,
-            )
-            return False
-    return True
+    return all([PRACTICUM_TOKEN, VK_TOKEN, VK_USER_ID])
 
 
 def send_message(vk, message):
@@ -79,12 +71,6 @@ def get_api_answer(timestamp):
         )
     except requests.RequestException as error:
         raise ConnectionError(f'Сбой при запросе к эндпоинту: {error}')
-
-    logging.debug(
-        'Запрос: URL=%s, статус=%s, Content-Type=%s',
-        response.url, response.status_code,
-        response.headers.get('Content-Type'),
-    )
 
     if response.status_code != 200:
 
@@ -162,7 +148,9 @@ def main():
     )
 
     if not check_tokens():
-        sys.exit('Не хватает обязательных переменных окружения.')
+        message = 'Отсутствует обязательная переменная окружения'
+        logging.critical(message)
+        sys.exit(message)
 
     # Создаём сессию для бота
     try:
